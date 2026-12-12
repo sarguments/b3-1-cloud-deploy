@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>요청이 도착했습니다 | B3-1</title>
+  <style>
+    body {
+      margin: 0; background: #f9f8f2; color: #142f38;
+      font: 1rem/1.65 system-ui, sans-serif; word-break: keep-all;
+    }
+    main { width: min(88%, 40rem); margin: 15vh auto 4rem; }
+    strong, code { font: 600 0.94rem/1.6 monospace; color: #006854; }
+    h1 { font-size: clamp(2rem, 6vw, 3.4rem); letter-spacing: -0.055em; line-height: 1.2; }
+    p { max-width: 32em; }
+    aside { border-top: 2px solid #006854; padding-top: 1rem; margin-top: 3rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <strong>B3-1 / HTTP</strong>
+    <h1>요청이 도착했습니다.</h1>
+    <p>지금 보고 있는 페이지는 웹 서버가 홈 경로에 보낸 응답입니다.</p>
+    <aside>
+      <code>GET /health</code>
+      <p>같은 서버의 이 경로를 요청해 보세요. 정상이라면 HTTP 상태 코드는 200이고 본문은 <code>OK</code>입니다.</p>
+    </aside>
+  </main>
+</body>
+</html>

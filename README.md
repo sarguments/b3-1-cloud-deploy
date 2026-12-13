@@ -2,7 +2,7 @@
 
 외부 검증은 **방식 B**를 선택한다. 목표는 외부에서 `GET http://<퍼블릭IP>/health`를 호출해 HTTP 200과 본문 `OK`를 확인하는 것이다. EC2는 AWS에서 빌리는 가상 서버다.
 
-스마트팩토리 설비 상태 페이지를 예시로 쓴다. 페이지는 실습용이며 실제 설비 상태를 수집하지 않는다.
+홈과 `/health`는 외부 접속을 확인하기 위한 정적 페이지와 응답 파일이다.
 
 **시작점:** [`public/index.html`](public/index.html)은 홈, [`public/health`](public/health)는 상태 응답이다. 아래 로컬 확인 절차부터 시작한다.
 
@@ -10,7 +10,7 @@
 
 ## 주요 파일과 폴더
 
-- [`public/index.html`](public/index.html): 설비 상태 페이지. Nginx(웹 요청에 파일을 보내는 서버)가 제공하는 첫 화면이다.
+- [`public/index.html`](public/index.html): Nginx(웹 요청에 파일을 보내는 서버)가 제공하는 첫 화면이다.
 - [`public/health`](public/health): 외부 상태 확인에 쓰는 `/health` 응답 파일이다.
 - [`docs/`](docs/): 배포 중 장애 기록과 자원 정리 체크리스트를 둔다.
 - [`tests/test_site.py`](tests/test_site.py): 로컬에서 홈·상태 경로와 공개 범위를 확인한다.

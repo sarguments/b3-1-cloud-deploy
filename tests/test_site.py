@@ -1,4 +1,4 @@
-"""Exercise the deployable files over loopback, not a cloud endpoint."""
+"""클라우드에 연결하지 않고 같은 컴퓨터의 주소로 배포 파일을 검사한다."""
 
 import http.client
 import threading

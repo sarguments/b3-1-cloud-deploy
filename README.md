@@ -12,10 +12,32 @@
 
 | 요구 | 파일 |
 | --- | --- |
-| 아키텍처 다이어그램 | [`docs/architecture.png`](docs/architecture.png) (원본 [`architecture.svg`](docs/architecture.svg)) |
+| 아키텍처 다이어그램 | 아래 [아키텍처 다이어그램](#아키텍처-다이어그램) 절과 [`docs/architecture.png`](docs/architecture.png) (원본 [`architecture.svg`](docs/architecture.svg)) |
 | 외부 접속 증빙 | 아래 [외부 접속 증빙](#외부-접속-증빙--2026-12-16-시드니-실습) 절과 [`docs/screenshots/`](docs/screenshots/) |
 | 트러블슈팅 | [`docs/troubleshooting.md`](docs/troubleshooting.md) |
 | 리소스 정리 체크리스트 | [`docs/cleanup-checklist.md`](docs/cleanup-checklist.md) |
+
+## 아키텍처 다이어그램
+
+![외부 사용자에서 IGW·공개 서브넷·보안 그룹을 거쳐 EC2의 Nginx까지 가는 요청 흐름](docs/architecture.png)
+
+그림의 요청 흐름을 글로 옮기면 다음과 같다. 응답은 같은 길을 거꾸로 돌아가며, 서브넷 경로표의 `0.0.0.0/0 → IGW` 규칙으로 인터넷에 나간다.
+
+```text
+외부 사용자 (브라우저·curl, GET /health, TCP 80)
+  │
+  ▼
+인터넷 게이트웨이 (IGW, VPC에 연결)
+  │
+  ▼
+VPC 10.0.0.0/16
+  └─ 공개 서브넷 10.0.1.0/24 (경로표: 0.0.0.0/0 → IGW)
+       └─ 보안 그룹 (IN: TCP 80 전체, TCP 22 실습자 IP/32 · OUT: TCP 80·443)
+            └─ EC2 t3.micro · Ubuntu 24.04 · 공인 IPv4
+                 └─ Nginx → /health 200·OK, / 200 (웹 루트에는 파일 두 개만)
+```
+
+IAM 역할은 이 흐름 밖에 있다. 실습자가 자원을 만들고 지울 때 전환해 쓰는 권한이며 서버(EC2)에 붙이지 않는다.
 
 ## 외부 접속 증빙 · 2026-12-16 시드니 실습
 

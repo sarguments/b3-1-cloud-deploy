@@ -49,8 +49,6 @@ SSH로 접속해 Nginx 설정 검사, 서버 안 `localhost`의 응답, `https:/
 | 16:18:19~18:54 | 위 스크린샷 네 장을 찍었다. |
 | 16:19:43~20:48 | EC2를 종료하고 네트워크와 역할을 지운 뒤 남은 자원이 없음을 다시 조회했다. [정리 체크리스트](docs/cleanup-checklist.md) 참고. |
 
-같은 날 오전에 Amazon Linux 2023으로 한 자동 예행 기록은 [rehearsal-2026-12-16.txt](docs/rehearsal-2026-12-16.txt)에 따로 남겨 두었다.
-
 ## 주요 파일과 폴더
 
 - [`public/index.html`](public/index.html): Nginx(웹 요청에 파일을 보내는 서버)가 제공하는 첫 화면이다.

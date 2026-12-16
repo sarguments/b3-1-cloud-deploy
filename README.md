@@ -1,18 +1,61 @@
 # B3-1 · 웹사이트를 외부에 공개하기
 
-외부 검증은 **방식 B**를 선택한다. 목표는 외부에서 `GET http://<퍼블릭IP>/health`를 호출해 HTTP 200과 본문 `OK`를 확인하는 것이다. EC2는 AWS에서 빌리는 가상 서버다.
+과제는 외부 접속을 증명하는 방법 두 가지 중 하나를 고르게 한다. 방식 A는 브라우저로 `http://<퍼블릭IP>`를 열어 페이지가 보이는지 확인하고, 방식 B는 `GET http://<퍼블릭IP>/health`가 HTTP 200과 정해진 응답을 돌려주는지 확인한다.
 
-홈과 `/health`는 외부 접속을 확인하기 위한 정적 페이지와 응답 파일이다.
+이 저장소는 **방식 B**를 쓴다. 가상 서버(EC2) 밖의 PC에서 `/health`를 호출해 HTTP 200과 본문 `OK`를 확인한다. 상태 코드와 본문을 글자 그대로 대조할 수 있어서 이 방식을 골랐다. 홈이 보여도 상태 파일이 빠질 수 있어 홈(`/`)도 따로 검사한다.
 
-**시작점:** [`public/index.html`](public/index.html)은 홈, [`public/health`](public/health)는 상태 응답이다. 아래 로컬 확인 절차부터 시작한다.
+**시작점:** [`public/index.html`](public/index.html)은 홈, [`public/health`](public/health)는 상태 응답이다. 제출물은 바로 아래 표에 모았고, 직접 해 볼 때는 [로컬 확인](#로컬에서-먼저-확인하기)부터 시작한다.
 
-**검증 상태:** 아직 AWS에 배포하지 않았다. 로컬 확인은 EC2의 외부 접속 증거가 아니다.
+## 제출물
+
+| 요구 | 파일 |
+| --- | --- |
+| 아키텍처 다이어그램 | [`docs/architecture.png`](docs/architecture.png) (원본 [`architecture.svg`](docs/architecture.svg)) |
+| 외부 접속 증빙 | 아래 [외부 접속 증빙](#외부-접속-증빙--2026-12-16-시드니-실습) 절과 [`docs/screenshots/`](docs/screenshots/) |
+| 트러블슈팅 | [`docs/troubleshooting.md`](docs/troubleshooting.md) |
+| 리소스 정리 체크리스트 | [`docs/cleanup-checklist.md`](docs/cleanup-checklist.md) |
+
+## 외부 접속 증빙 · 2026-12-16 시드니 실습
+
+원문은 서울(`ap-northeast-2`) 리전을 요구하지만, 이 실습에 쓰는 AWS 프로젝트가 시드니(`ap-southeast-2`)로 제한돼 있어 시드니에서 진행했다. 서울 대신 시드니로 낸 결과를 인정하는지는 운영진에게 확인해야 한다.
+
+- 방식: **방식 B** (`GET /health` → HTTP 200, 본문 `OK`)
+- 접속 주소: `http://32.236.184.45/health` (실습 회차 `b31-202612160712`의 임시 공인 IPv4)
+- **서버는 확인 뒤 삭제했다.** 지금 이 주소로 요청하면 응답이 없다.
+
+![EC2 밖 터미널에서 curl -i로 /health 200 OK 확인](docs/screenshots/external-terminal-health.png)
+
+EC2 밖에서 공인 IPv4로 `/health`, `/`, `/README.md`를 요청한 화면이다. 각각 200·`OK`, 200, 404가 나왔다. 터미널 프롬프트의 `outside-pc`는 캡처용으로 붙인 이름이다. 실제 실행 위치는 교육장 Mac 위의 Ubuntu VM이다. 같은 요청을 Mac에서도 보냈고 결과는 [실행 로그](docs/deploy-2026-12-16.txt) 3절에 있다.
+
+| 브라우저 · 홈 `/` | 브라우저 · `/health` |
+| --- | --- |
+| ![브라우저로 연 홈 화면](docs/screenshots/external-browser-home.png) | ![브라우저로 연 /health 화면](docs/screenshots/external-browser-health.png) |
+
+![외부에서 SSH로 접속해 Nginx와 내부 응답 확인](docs/screenshots/external-terminal-ssh.png)
+
+SSH로 접속해 Nginx 설정 검사, 서버 안 `localhost`의 응답, `https://example.com`으로의 송신(200)을 확인한 화면이다.
+
+진행 순서는 다음과 같다. 시각은 한국 시간이고, 자세한 기록은 [실행 로그](docs/deploy-2026-12-16.txt)에 있다.
+
+| 시각 | 한 일 |
+| --- | --- |
+| 16:12:11 | 실습 전용 IAM 역할을 만들다 신뢰 정책 오류로 멈췄다. 이때 만들어진 자원은 없다. 원인과 조치는 [트러블슈팅](docs/troubleshooting.md)에 적었다. |
+| 16:12:51~13:02 | EC2·VPC·보안 그룹 작업만 허용한 역할 `b31-202612160712`을 만들고 그 역할로 전환했다. |
+| 16:13:04~13:08 | VPC `10.0.0.0/16`, 공개 서브넷 `10.0.1.0/24`, 인터넷 게이트웨이, `0.0.0.0/0 → IGW` 경로표를 만들었다. 보안 그룹은 TCP 80을 전체에, 22는 실습자 공인 IP `/32`에만 열고, 송신은 TCP 80·443으로 제한했다. |
+| 16:13:10~13:25 | Ubuntu 24.04 LTS `t3.micro` 한 대를 띄웠다. 루트 볼륨은 암호화된 `gp3` 8 GiB이고 종료 시 삭제된다. |
+| 16:14:36~15:17 | SSH로 접속해 Nginx를 설치하고 `public/`의 두 파일만 `/srv/b31/public`에 올렸다. `nginx -t` 통과, 서버 안 `/` 200, `/health` 200·`OK`, `/README.md` 404를 확인했다. |
+| 16:15:29 | EC2 밖(Mac)에서 공인 IPv4로 같은 세 경로를 확인했다. |
+| 16:15:55~16:24 | 보안 그룹의 80 규칙을 일부러 빼서 외부 요청이 시간 초과되는 장애를 재현하고 복구했다. |
+| 16:18:19~18:54 | 위 스크린샷 네 장을 찍었다. |
+| 16:19:43~20:48 | EC2를 종료하고 네트워크와 역할을 지운 뒤 남은 자원이 없음을 다시 조회했다. [정리 체크리스트](docs/cleanup-checklist.md) 참고. |
+
+같은 날 오전에 Amazon Linux 2023으로 한 자동 예행 기록은 [rehearsal-2026-12-16.txt](docs/rehearsal-2026-12-16.txt)에 따로 남겨 두었다.
 
 ## 주요 파일과 폴더
 
 - [`public/index.html`](public/index.html): Nginx(웹 요청에 파일을 보내는 서버)가 제공하는 첫 화면이다.
 - [`public/health`](public/health): 외부 상태 확인에 쓰는 `/health` 응답 파일이다.
-- [`docs/`](docs/): 배포 중 장애 기록과 자원 정리 체크리스트를 둔다.
+- [`docs/`](docs/): 다이어그램, 실행 로그, 스크린샷, 장애 기록, 자원 정리 체크리스트를 둔다.
 - [`tests/test_site.py`](tests/test_site.py): 로컬에서 홈·상태 경로와 공개 범위를 확인한다.
 
 ## 로컬에서 먼저 확인하기
@@ -34,7 +77,7 @@ curl -q --noproxy '*' -siS --max-time 4 http://127.0.0.1:8080/README.md
 
 기대값은 순서대로 200과 한국어 홈, 200과 두 바이트 `OK`, 404다. 상태 파일은 확장자가 없어 미리보기 서버가 다운로드 형식으로 보낼 수 있다. 방식 B는 curl로 상태와 본문을 함께 본다. **Python 미리보기 서버를 외부에 열지 않는다.**
 
-## AWS 서울 실습 순서 · 학습자 직접 수행
+## AWS에서 직접 다시 해 볼 때의 순서
 
 1. **시작 조건.** 원문은 AWS 서울(`ap-northeast-2`)을 요구한다. 계정의 프리 티어 적용 범위·잔여량과 인스턴스, 공인 IPv4, EBS, 전송 비용을 먼저 확인한다. 무료 범위가 불명확하면 생성하지 않는다. OCI 등 대체 환경은 교육기관이 허용한 범위와 증빙 방법을 문서로 확인하기 전에는 인정된 것으로 보지 않는다.
 2. **권한.** 루트 대신 실습 전용 IAM 사용자 또는 Role 하나를 쓴다. IAM은 ‘누가 자원을 조작할 수 있는가’를 제한한다. EC2·VPC·보안 그룹의 필요한 조회·생성·태그·연결·해제·삭제 작업만 허용한다. 예를 들어 라우팅 조회가 거부되면 거부 로그에서 `ec2:DescribeRouteTables` 필요 여부부터 확인한다. 관리자 권한(`AdministratorAccess`)이나 무관한 S3·RDS 권한은 부여하지 않는다.
@@ -44,20 +87,5 @@ curl -q --noproxy '*' -siS --max-time 4 http://127.0.0.1:8080/README.md
 6. **게시.** EC2에 Nginx를 설치하고 실행한다. 비어 있는 전용 웹 루트에 **`public/` 안의 `index.html`, `health` 두 파일만** 복사한다. 포트 80 기본 사이트가 이 루트를 읽고 홈 문서가 `index.html`인지 확인한다. 기존 기본 페이지, 디렉터리 목록, 다른 경로로의 리다이렉트는 사용하지 않는다. 설정 문법 검사(`nginx -t`)와 서비스 상태 확인 후 변경을 반영한다.
 7. **실측.** EC2 안에서 `curl -i http://localhost/`의 200과 홈 내용, `curl -i http://localhost/health`의 200과 `OK`를 확인한다. 다음에는 **EC2 밖의 PC**에서 실제 공인 IP로 바꾼 `curl -i --max-time 10 'http://<퍼블릭IP>/health'`를 실행한다. URL·상태·본문이 한 화면에 보이도록 캡처한다. 실패하면 [장애 기록지](docs/troubleshooting.md) 순서대로 확인한다.
 8. **종료.** 증거를 확보하면 평가를 기다리며 서버를 켜 두지 말고 [정리표](docs/cleanup-checklist.md)로 실습 자원만 정리한다. 실패·중단 시에도 같다.
-
-## 결과물과 실제 증거 · 아직 없음
-
-**직접 그릴 설계도:** `docs/architecture.png` 또는 `docs/architecture.pdf` 중 한 장. VPC와 Public Subnet의 경계, VPC에 붙은 IGW, 서브넷의 EC2와 SG를 표시한다. 외부 요청이 공인 IPv4를 통해 IGW를 지나 EC2의 SG에서 TCP 80 허용을 받고 Nginx에 닿는 과정과 응답이 나가는 기본 경로를 구분한다. 실제 설정과 대조 후 이 문서에 연결한다.
-
-| 실측 항목 | 실제 값·시각 또는 증거 링크 |
-| --- | --- |
-| VPC·서브넷·IGW 연결·경로표 연결 및 기본 경로 | |
-| SG 인바운드·아웃바운드와 IAM 권한 근거 | |
-| EC2·SSH·외부 통신·Nginx 실행·내부 HTTP 응답 | |
-| 방식 B 외부 접속 URL 또는 공인 IP | |
-| 외부 결과 스크린샷 1장 이상·HTTP 상태·본문 | |
-| 직접 그린 설계도 | |
-
-증거는 실측 후에만 채운다. 키·토큰·계정 정보와 개인 접속 IP는 공개하지 않는다. 제출 사본은 서버 URL과 응답이 보이도록 민감한 부분만 가린다. 장애 보고서와 정리 근거도 별도 문서에 작성한다.
 
 **확장 검토:** 지연과 5xx가 지속되면 CPU·네트워크·Nginx 로그로 병목을 먼저 찾는다. 여러 대가 필요한 근거와 별도 예산이 있을 때만 ALB를 검토한다. 이번 실습에서는 추가 자원을 만들지 않는다.
